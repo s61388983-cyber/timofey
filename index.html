@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра: Угадай число</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .game-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .attempts {
+            font-size: 1.2em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .range {
+            color: #764ba2;
+            font-weight: bold;
+        }
+        
+        .input-container {
+            margin: 25px 0;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+            margin: 10px 5px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        #hint {
+            min-height: 30px;
+            margin: 20px 0;
+            font-weight: bold;
+            font-size: 1.2em;
+            transition: all 0.3s;
+        }
+        
+        .result {
+            font-size: 1.5em;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .win {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+            animation: celebrate 0.5s ease;
+        }
+        
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .history {
+            margin-top: 30px;
+            text-align: left;
+        }
+        
+        .history h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        #guessesList {
+            list-style: none;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        #guessesList li {
+            padding: 5px 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .difficulty {
+            margin: 20px 0;
+        }
+        
+        .difficulty button {
+            padding: 10px 20px;
+            font-size: 0.9em;
+            background: #6c757d;
+        }
+        
+        .difficulty .active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            button {
+                padding: 12px 25px;
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎯 Угадай число</h1>
+        <p class="subtitle">Попробуйте угадать число от 1 до 100</p>
+        
+        <div class="game-info">
+            <div class="attempts">Попытки: <span id="attemptCount">0</span>/10</div>
+            <div class="range">Диапазон: <span id="range">1-100</span></div>
+        </div>
+        
+        <div class="difficulty">
+            <button onclick="setDifficulty('easy')" class="active">Легко (1-50)</button>
+            <button onclick="setDifficulty('medium')">Средне (1-100)</button>
+            <button onclick="setDifficulty('hard')">Сложно (1-200)</button>
+        </div>
+        
+        <div class="input-container">
+            <input type="number" id="guessInput" placeholder="Введите ваше число" min="1" max="100">
+        </div>
+        
+        <button onclick="checkGuess()">Проверить</button>
+        <button onclick="newGame()">Новая игра</button>
+        <button onclick="showHint()">Подсказка</button>
+        
+        <div id="hint"></div>
+        <div id="result" class="result"></div>
+        
+        <div class="history">
+            <h3>История попыток:</h3>
+            <ul id="guessesList"></ul>
+        </div>
+    </div>
+
+    <script>
+        let secretNumber;
+        let attempts;
+        let maxAttempts = 10;
+        let minRange = 1;
+        let maxRange = 100;
+        let gameActive = true;
+        
+        // Инициализация игры
+        function initGame() {
+            secretNumber = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
+            attempts = 0;
+            gameActive = true;
+            updateDisplay();
+            clearHistory();
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('hint').textContent = '';
+            document.getElementById('guessInput').value = '';
+            document.getElementById('guessInput').focus();
+        }
+        
+        // Проверка догадки
+        function checkGuess() {
+            if (!gameActive) return;
+            
+            const input = document.getElementById('guessInput');
+            const guess = parseInt(input.value);
+            
+            if (isNaN(guess) || guess < minRange || guess > maxRange) {
+                document.getElementById('hint').textContent = `Пожалуйста, введите число от ${minRange} до ${maxRange}`;
+                document.getElementById('hint').style.color = '#dc3545';
+                input.value = '';
+                return;
+            }
+            
+            attempts++;
+            updateDisplay();
+            addToHistory(guess);
+            
+            if (guess === secretNumber) {
+                endGame(true);
+            } else if (attempts >= maxAttempts) {
+                endGame(false);
+            } else {
+                showFeedback(guess);
+            }
+            
+            input.value = '';
+            input.focus();
+        }
+        
+        // Показать обратную связь
+        function showFeedback(guess) {
+            const hintElement = document.getElementById('hint');
+            const difference = Math.abs(secretNumber - guess);
+            
+            if (guess < secretNumber) {
+                hintElement.textContent = 'Слишком мало!';
+                hintElement.style.color = '#ffc107';
+            } else {
+                hintElement.textContent = 'Слишком много!';
+                hintElement.style.color = '#fd7e14';
+            }
+            
+            // Добавляем подсказку о близости
+            if (difference <= 5) {
+                hintElement.textContent += ' Очень близко!';
+            } else if (difference <= 15) {
+                hintElement.textContent += ' Близко!';
+            }
+        }
+        
+        // Конец игры
+        function endGame(won) {
+            gameActive = false;
+            const resultElement = document.getElementById('result');
+            
+            if (won) {
+                resultElement.textContent = `🎉 Поздравляем! Вы угадали число ${secretNumber} за ${attempts} попыток!`;
+                resultElement.className = 'result win';
+                document.getElementById('hint').textContent = '';
+            } else {
+                resultElement.textContent = `😢 Игра окончена! Загаданное число было: ${secretNumber}`;
+                resultElement.className = 'result';
+            }
+            
+            resultElement.style.display = 'block';
+        }
+        
+        // Новая игра
+        function newGame() {
+            initGame();
+        }
+        
+        // Показать подсказку
+        function showHint() {
+            if (!gameActive || attempts === 0) return;
+            
+            const hintElement = document.getElementById('hint');
+            const range = maxRange - minRange;
+            
+            if (attempts % 3 === 0) {
+                // Каждая 3-я подсказка говорит о чётности
+                hintElement.textContent = secretNumber % 2 === 0 ? 
+                    'Подсказка: Число чётное' : 'Подсказка: Число нечётное';
+                hintElement.style.color = '#17a2b8';
+            } else {
+                // Обычная подсказка о диапазоне
+                const quarter = Math.floor(range / 4);
+                if (secretNumber <= minRange + quarter) {
+                    hintElement.textContent = 'Подсказка: Число в первой четверти диапазона';
+                } else if (secretNumber <= minRange + 2 * quarter) {
+                    hintElement.textContent = 'Подсказка: Число во второй четверти диапазона';
+                } else if (secretNumber <= minRange + 3 * quarter) {
+                    hintElement.textContent = 'Подсказка: Число в третьей четверти диапазона';
+                } else {
+                    hintElement.textContent = 'Подсказка: Число в последней четверти диапазона';
+                }
+                hintElement.style.color = '#17a2b8';
+            }
+        }
+        
+        // Установить сложность
+        function setDifficulty(level) {
+            const buttons = document.querySelectorAll('.difficulty button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            switch(level) {
+                case 'easy':
+                    minRange = 1;
+                    maxRange = 50;
+                    maxAttempts = 8;
+                    event.target.classList.add('active');
+                    break;
+                case 'medium':
+                    minRange = 1;
+                    maxRange = 100;
+                    maxAttempts = 10;
+                    event.target.classList.add('active');
+                    break;
+                case 'hard':
+                    minRange = 1;
+                    maxRange = 200;
+                    maxAttempts = 12;
+                    event.target.classList.add('active');
+                    break;
+            }
+            
+            initGame();
+        }
+        
+        // Обновить отображение
+        function updateDisplay() {
+            document.getElementById('attemptCount').textContent = attempts;
+            document.getElementById('range').textContent = `${minRange}-${maxRange}`;
+        }
+        
+        // Добавить в историю
+        function addToHistory(guess) {
+            const list = document.getElementById('guessesList');
+            const item = document.createElement('li');
+            const direction = guess < secretNumber ? '⬆️' : '⬇️';
+            item.textContent = `Попытка ${attempts}: ${guess} ${direction}`;
+            list.appendChild(item);
+            list.scrollTop = list.scrollHeight;
+        }
+        
+        // Очистить историю
+        function clearHistory() {
+            document.getElementById('guessesList').innerHTML = '';
+        }
+        
+        // Обработка нажатия Enter
+        document.getElementById('guessInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkGuess();
+            }
+        });
+        
+        // Запуск игры при загрузке
+        window.onload = initGame;
+    </script>
+</body>
+</html>
